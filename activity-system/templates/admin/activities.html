@@ -1,0 +1,132 @@
+﻿{% include "admin/layout_head.html" %}
+<div class="card">
+    <form method="get" action="/admin/activities">
+        <div class="filter-bar">
+            <div class="field" style="flex:1;min-width:200px">
+                <label>活动名称 / 地点</label>
+                <input type="text" name="keyword" value="{{ keyword }}" placeholder="输入关键字搜索">
+            </div>
+            <div class="field">
+                <label>活动类型</label>
+                <select name="type_id">
+                    <option value="">全部类型</option>
+                    {% for item in types %}
+                    <option value="{{ item.id }}" {% if type_id == item.id %}selected{% endif %}>{{ item.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="field">
+                <label>活动状态</label>
+                <select name="status">
+                    <option value="">全部状态</option>
+                    <option value="draft" {% if status == 'draft' %}selected{% endif %}>未发布</option>
+                    <option value="registering" {% if status == 'registering' %}selected{% endif %}>报名中</option>
+                    <option value="closed" {% if status == 'closed' %}selected{% endif %}>已截止</option>
+                    <option value="finished" {% if status == 'finished' %}selected{% endif %}>已结束</option>
+                </select>
+            </div>
+            <div class="field">
+                <label>活动时间从</label>
+                <input type="date" name="start_from" value="{{ start_from }}">
+            </div>
+            <div class="field">
+                <label>至</label>
+                <input type="date" name="start_to" value="{{ start_to }}">
+            </div>
+            <div class="field">
+                <button class="btn btn-primary" type="submit">查询</button>
+            </div>
+            <div class="field">
+                <a class="btn btn-ghost" href="/admin/activities">重置</a>
+            </div>
+            <div class="field" style="margin-left:auto">
+                <a class="btn btn-primary" href="/admin/activities/new">＋ 新建活动</a>
+            </div>
+        </div>
+    </form>
+</div>
+
+<div class="card">
+    <div class="card-head">
+        <div>
+            <h2>活动列表</h2>
+            <div class="sub">共 {{ total }} 场活动，状态由发布时间、报名截止时间与结束时间自动计算</div>
+        </div>
+        <div class="tabs" style="margin:0">
+            <a class="{% if status == '' %}on{% endif %}" href="/admin/activities">全部 {{ counts.total }}</a>
+            <a class="{% if status == 'registering' %}on{% endif %}" href="/admin/activities?status=registering">报名中 {{ counts.registering }}</a>
+            <a class="{% if status == 'finished' %}on{% endif %}" href="/admin/activities?status=finished">已结束 {{ counts.finished }}</a>
+        </div>
+    </div>
+    <div class="table-wrap">
+        <table class="data">
+            <thead>
+            <tr>
+                <th style="width:25%">活动信息</th>
+                <th>类型</th>
+                <th>活动时间</th>
+                <th>报名截止</th>
+                <th>状态</th>
+                <th style="width:135px">报名进度</th>
+                <th>签到</th>
+                <th style="width:205px">操作</th>
+            </tr>
+            </thead>
+            <tbody>
+            {% for item in activities %}
+            <tr>
+                <td class="title">
+                    <b><a href="/admin/activities/{{ item.id }}">{{ item.title }}</a></b>
+                    <span>{{ item.code }} · {{ item.location }}</span>
+                </td>
+                <td>{{ item.type_name }}</td>
+                <td class="mono">{{ item.time_text }}</td>
+                <td class="mono">{{ item.register_deadline }}</td>
+                <td><span class="badge {{ item.status_style }}">{{ item.status_text }}</span></td>
+                <td>
+                    <div class="progress {% if item.remaining == 0 %}full{% endif %}"><i style="width:{{ item.full_percent }}%"></i></div>
+                    <div class="progress-text">{{ item.registered_count }} / {{ item.capacity }} 人{% if item.remaining > 0 %} · 余 {{ item.remaining }}{% else %} · 已满{% endif %}</div>
+                </td>
+                <td class="mono">{{ item.checked_count }} 人</td>
+                <td>
+                    <div class="actions">
+                        <a class="btn-link" href="/admin/activities/{{ item.id }}">详情</a>
+                        <a class="btn-link" href="/admin/activities/{{ item.id }}/edit">编辑</a>
+                        {% if item.publish_status == 'draft' %}
+                        <form method="post" action="/admin/activities/{{ item.id }}/publish" style="margin:0">
+                            <button class="btn-link" type="submit">发布</button>
+                        </form>
+                        {% else %}
+                        <a class="btn-link" href="/admin/activities/{{ item.id }}/poster">宣传页</a>
+                        {% endif %}
+                        <a class="btn-link" href="/admin/registrations?activity_id={{ item.id }}">名单</a>
+                        <form method="post" action="/admin/activities/{{ item.id }}/delete" style="margin:0"
+                              onsubmit="return confirm('确定删除活动「{{ item.title }}」吗？\n已产生的 {{ item.registered_count }} 条报名记录将保留，可继续追溯。')">
+                            <button class="btn-link danger" type="submit">删除</button>
+                        </form>
+                    </div>
+                </td>
+            </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+        {% if not activities %}
+        <div class="empty">
+            <div class="big">🗂</div>
+            暂无符合条件的活动，<a href="/admin/activities/new">立即创建一场活动</a>
+        </div>
+        {% endif %}
+    </div>
+
+    {% if pagination.total > 0 %}
+    <div class="pager">
+        <span class="total">共 {{ pagination.total }} 条 / 第 {{ pagination.page }} 页</span>
+        {% if pagination.has_prev %}<a href="{{ pagination.prev_url }}">上一页</a>{% endif %}
+        {% for link in pagination.page_links %}
+        <a class="{% if link.active %}on{% endif %}" href="{{ link.url }}">{{ link.page }}</a>
+        {% endfor %}
+        {% if pagination.has_next %}<a href="{{ pagination.next_url }}">下一页</a>{% endif %}
+    </div>
+    {% endif %}
+</div>
+{% include "admin/layout_foot.html" %}

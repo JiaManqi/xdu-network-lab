@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>管理员登录 · {{ app_name }}</title>
+    <link rel="stylesheet" href="/static/css/admin.css">
+</head>
+<body class="auth">
+<div class="login-box">
+    <div class="login-intro">
+        <div>
+            <h1>高校学生活动<br>全流程管理系统</h1>
+            <p>面向讲座、宣讲会、就业指导会等各类学生活动，提供从创建、发布、宣传、报名到签到的全流程管理能力。</p>
+            <ul>
+                <li>一次录入，自动生成宣传海报与报名二维码</li>
+                <li>参与人免注册，扫码即可报名与签到</li>
+                <li>动码 / 定位签到，杜绝远程代签</li>
+                <li>名单实时统计，一键导出 Excel</li>
+            </ul>
+        </div>
+        <div class="foot">2026 程序设计综合实训 · 第二题</div>
+    </div>
+    <div class="login-form">
+        <h2>管理员登录</h2>
+        <div class="welcome">请使用活动管理员账号登录后台</div>
+        {% if error %}
+        <div class="flash err">！ {{ error }}</div>
+        {% endif %}
+        {% if msg %}
+        <div class="flash ok">✓ {{ msg }}</div>
+        {% endif %}
+        <form method="post" action="/admin/login">
+            <input type="hidden" name="next" value="{{ next_url }}">
+            <div class="field">
+                <label>账号</label>
+                <input type="text" name="username" value="{{ username }}" placeholder="请输入管理员账号" autocomplete="username" autofocus>
+            </div>
+            <div class="field">
+                <label>密码</label>
+                <input type="password" name="password" placeholder="请输入登录密码" autocomplete="current-password">
+            </div>
+            <button class="btn btn-primary" type="submit">登 录</button>
+        </form>
+        <div class="demo-tip">
+            演示账号：<b>admin / admin123</b>（超级管理员）<br>
+            其余账号：teacher / teacher123、linlin / linlin123
+        </div>
+    </div>
+</div>
+</body>
+</html>

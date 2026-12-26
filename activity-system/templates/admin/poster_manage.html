@@ -1,0 +1,90 @@
+{% include "admin/layout_head.html" %}
+<div class="card">
+    <div class="card-head">
+        <div>
+            <h2>{{ activity.title }}</h2>
+            <div class="sub" style="margin-top:8px">
+                <span class="badge {{ activity.status_style }}">{{ activity.status_text }}</span>
+                <span style="margin-left:10px">宣传页版本 v{{ activity.poster_version }}</span>
+                <span style="margin-left:10px">最近生成：{{ activity.poster_updated_at or '—' }}</span>
+            </div>
+        </div>
+        <div class="actions">
+            <a class="btn btn-ghost btn-sm" href="/admin/activities/{{ activity.id }}">活动详情</a>
+            <a class="btn btn-ghost btn-sm" href="/admin/activities/{{ activity.id }}/signboard" target="_blank">签到大屏</a>
+            {% if activity.publish_status == 'draft' %}
+            <form method="post" action="/admin/activities/{{ activity.id }}/publish" style="margin:0">
+                <button class="btn btn-primary btn-sm" type="submit">确认发布</button>
+            </form>
+            {% else %}
+            <form method="post" action="/admin/activities/{{ activity.id }}/poster" style="margin:0"
+                  onsubmit="return confirm('将按最新活动信息重新生成宣传页，活动编号与链接保持不变，已报名人员不受影响。是否继续？')">
+                <button class="btn btn-primary btn-sm" type="submit">重新生成宣传页</button>
+            </form>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<div class="poster-layout">
+    <div>
+        <div class="card" style="padding:14px">
+            <div class="card-head" style="margin-bottom:10px">
+                <div><h2>宣传页预览</h2><div class="sub">参与人打开链接/扫码后看到的页面</div></div>
+                <a class="btn btn-ghost btn-sm" href="/p/{{ activity.code }}" target="_blank">新窗口打开</a>
+            </div>
+            <iframe class="poster-frame" src="/p/{{ activity.code }}" title="宣传页预览"></iframe>
+        </div>
+    </div>
+    <div>
+        <div class="card">
+            <div class="card-head">
+                <div><h2>分享与二维码</h2><div class="sub">转发宣传页链接或下载二维码张贴</div></div>
+            </div>
+            <div class="share-box">
+                <div class="qr-card">{{ qr_svg|safe }}</div>
+                <div style="flex:1">
+                    <div class="meta-list">
+                        <div><b>宣传页链接</b></div>
+                        <div class="link-box" style="margin:8px 0">{{ poster_url }}</div>
+                    </div>
+                    <div class="actions" style="margin-top:12px">
+                        <button class="btn btn-ghost btn-sm" type="button"
+                                onclick="copyText('{{ poster_url }}')">复制宣传页链接</button>
+                        <a class="btn btn-ghost btn-sm" href="/admin/activities/{{ activity.id }}/qr.png?size=12"
+                           target="_blank">下载报名二维码</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-head">
+                <div><h2>报名有效期</h2><div class="sub">有效期外扫码只展示活动信息，报名入口自动关闭</div></div>
+            </div>
+            <div class="meta-list">
+                <div><b>报名时段</b> {{ activity.published_at or '发布后生效' }} ~ {{ activity.register_deadline }}</div>
+                <div><b>当前状态</b> {{ activity.status_text }}（{{ activity.register_hint or '报名进行中' }}）</div>
+                <div><b>报名人数</b> {{ activity.registered_count }} / {{ activity.capacity }} 人</div>
+                <div><b>签到方式</b> {{ activity.sign_mode_text }}</div>
+            </div>
+            <div class="hint" style="margin-top:14px;font-size:12.5px;color:#7d8798;line-height:1.9">
+                活动信息修改后，宣传页与二维码会按最新信息重新生成，活动编号与访问链接保持不变；
+                已产生的报名记录不受影响，仍可在“报名与签到”中查看。
+            </div>
+        </div>
+
+        {% if attachments %}
+        <div class="card">
+            <div class="card-head"><div><h2>活动附件</h2></div></div>
+            <div class="meta-list">
+                {% for file in attachments %}
+                <div>📎 <a href="/admin/attachments/{{ file.id }}">{{ file.filename }}</a>
+                    <span style="color:#8b95a5">（{{ file.size_text }}）</span></div>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% include "admin/layout_foot.html" %}

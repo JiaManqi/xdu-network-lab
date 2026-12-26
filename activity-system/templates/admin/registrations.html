@@ -1,0 +1,210 @@
+﻿{% include "admin/layout_head.html" %}
+<div class="card">
+    <div class="filter-bar">
+        <div class="field" style="min-width:320px">
+            <label>当前活动</label>
+            <select onchange="location.href='/admin/registrations?activity_id=' + this.value">
+                {% for item in activities %}
+                <option value="{{ item.id }}" {% if activity and item.id == activity.id %}selected{% endif %}>
+                    {{ item.code }} · {{ item.title }}
+                </option>
+                {% endfor %}
+            </select>
+        </div>
+        {% if activity %}
+        <div class="field" style="margin-left:auto">
+            <label>&nbsp;</label>
+            <a class="btn btn-primary" href="{{ export_url }}">⬇ 导出名单（Excel）</a>
+        </div>
+        <div class="field">
+            <label>&nbsp;</label>
+            <a class="btn btn-ghost" href="/admin/activities/{{ activity.id }}/signboard" target="_blank">打开签到大屏</a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+{% if activity %}
+<div class="stat-grid">
+    <div class="stat">
+        <div class="label">有效报名 / 上限</div>
+        <div class="value">{{ stats.valid }}<small>/ {{ stats.capacity }}</small></div>
+        <div class="bar"><i style="width:{{ activity.full_percent }}%"></i></div>
+    </div>
+    <div class="stat alt">
+        <div class="label">已签到</div>
+        <div class="value">{{ stats.checked }}<small>人</small></div>
+        <div class="foot">签到率 {{ stats.checkin_rate }}%</div>
+        <div class="bar"><i style="width:{{ stats.checkin_rate }}%"></i></div>
+    </div>
+    <div class="stat">
+        <div class="label">未签到</div>
+        <div class="value">{{ stats.unchecked }}<small>人</small></div>
+        <div class="foot">活动结束后可据此核算到场率</div>
+    </div>
+    <div class="stat alt">
+        <div class="label">已取消报名</div>
+        <div class="value">{{ stats.cancelled }}<small>人</small></div>
+        <div class="foot">取消后名额自动释放</div>
+    </div>
+</div>
+
+<div class="grid-2">
+    <div class="card">
+        <form method="get" action="/admin/registrations">
+            <input type="hidden" name="activity_id" value="{{ activity.id }}">
+            <div class="filter-bar">
+                <div class="field" style="flex:1;min-width:180px">
+                    <label>姓名 / 手机号 / 报名编号</label>
+                    <input type="text" name="keyword" value="{{ keyword }}" placeholder="输入关键字">
+                </div>
+                <div class="field">
+                    <label>学院</label>
+                    <select name="college_id">
+                        <option value="">全部学院</option>
+                        {% for item in colleges %}
+                        <option value="{{ item.id }}" {% if college_id == item.id %}selected{% endif %}>{{ item.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="field">
+                    <label>报名状态</label>
+                    <select name="status">
+                        <option value="">全部</option>
+                        <option value="valid" {% if status == 'valid' %}selected{% endif %}>有效</option>
+                        <option value="cancelled" {% if status == 'cancelled' %}selected{% endif %}>已取消</option>
+                    </select>
+                </div>
+                <div class="field">
+                    <label>签到状态</label>
+                    <select name="checkin">
+                        <option value="">全部</option>
+                        <option value="yes" {% if checkin == 'yes' %}selected{% endif %}>已签到</option>
+                        <option value="no" {% if checkin == 'no' %}selected{% endif %}>未签到</option>
+                    </select>
+                </div>
+                <div class="field"><label>&nbsp;</label><button class="btn btn-primary" type="submit">筛选</button></div>
+                <div class="field"><label>&nbsp;</label><a class="btn btn-ghost" href="/admin/registrations?activity_id={{ activity.id }}">重置</a></div>
+            </div>
+        </form>
+    </div>
+    <div class="card">
+        <div class="card-head">
+            <div><h2>学院分布</h2><div class="sub">按有效报名统计</div></div>
+        </div>
+        <div class="college-bars">
+            {% for item in stats.by_college %}
+            <div class="row">
+                <span>{{ item.name }}</span>
+                <span class="track"><i style="width:{% if stats.valid %}{{ item.total * 100 // stats.valid }}{% else %}0{% endif %}%"></i></span>
+                <span class="num">{{ item.total }}</span>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-head">
+        <div>
+            <h2>报名名单</h2>
+            <div class="sub">共 {{ total }} 条记录（含已取消），手机号默认隐藏中间四位，导出文件中为完整号码</div>
+        </div>
+    </div>
+    <div class="table-wrap">
+        <table class="data">
+            <thead>
+            <tr>
+                <th style="width:44px">#</th>
+                <th>报名人</th>
+                <th>学院</th>
+                <th>报名编号</th>
+                <th>报名时间</th>
+                <th>状态</th>
+                <th>签到</th>
+                <th>备注</th>
+                <th style="width:130px">操作</th>
+            </tr>
+            </thead>
+            <tbody>
+            {% for index, item in enumerate(registrations) %}
+            <tr data-id="{{ item.id }}">
+                <td class="mono">{{ pagination.first_index + index }}</td>
+                <td>
+                    <b>{{ item.name }}</b>
+                    <div class="mono">{{ item.masked_phone }}</div>
+                </td>
+                <td>{{ item.college_name }}</td>
+                <td class="mono">{{ item.reg_no }}</td>
+                <td class="mono">{{ item.created_text }}</td>
+                <td>
+                    {% if item.status == 'valid' %}
+                    <span class="badge green">有效</span>
+                    {% else %}
+                    <span class="badge gray">已取消</span>
+                    {% endif %}
+                </td>
+                <td>
+                    {% if item.checked %}
+                    <span class="badge blue">{{ item.checkin_method_text }}</span>
+                    <div class="mono" style="margin-top:4px">{{ item.checkin_text }}</div>
+                    {% else %}
+                    <span class="badge gray">未签到</span>
+                    {% endif %}
+                </td>
+                <td class="mono">{{ item.remark or '—' }}</td>
+                <td>
+                    <div class="actions">
+                        {% if item.status == 'valid' %}
+                        <button class="btn-link" type="button"
+                                onclick="remarkRegistration({{ item.id }})">备注</button>
+                        <button class="btn-link danger" type="button"
+                                onclick="cancelRegistration({{ item.id }}, '{{ item.name }}')">取消报名</button>
+                        {% else %}
+                        <span class="mono">—</span>
+                        {% endif %}
+                    </div>
+                </td>
+            </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+        {% if not registrations %}
+        <div class="empty"><div class="big">📭</div>暂无报名记录，把宣传页链接转发给同学即可开始报名</div>
+        {% endif %}
+    </div>
+
+    {% if pagination.total > 0 %}
+    <div class="pager">
+        <span class="total">共 {{ pagination.total }} 条 / 第 {{ pagination.page }} 页</span>
+        {% if pagination.has_prev %}<a href="{{ pagination.prev_url }}">上一页</a>{% endif %}
+        {% for link in pagination.page_links %}
+        <a class="{% if link.active %}on{% endif %}" href="{{ link.url }}">{{ link.page }}</a>
+        {% endfor %}
+        {% if pagination.has_next %}<a href="{{ pagination.next_url }}">下一页</a>{% endif %}
+    </div>
+    {% endif %}
+</div>
+{% else %}
+<div class="card"><div class="empty"><div class="big">🗂</div>{{ error }}</div></div>
+{% endif %}
+
+<script>
+    function cancelRegistration(id, name) {
+        var reason = prompt('取消「' + name + '」的报名？取消后名额将释放给其他同学。\n如需记录原因请填写（可留空）：', '');
+        if (reason === null) { return; }
+        postJSON('/api/admin/registrations/' + id + '/cancel', {reason: reason}).then(function (res) {
+            if (res.code === 0) { showToast(res.message); setTimeout(function () { location.reload(); }, 600); }
+            else { showToast(res.message, 'err'); }
+        });
+    }
+    function remarkRegistration(id) {
+        var remark = prompt('为该报名填写备注（最多 200 字）：', '');
+        if (remark === null) { return; }
+        postJSON('/api/admin/registrations/' + id + '/remark', {remark: remark}).then(function (res) {
+            if (res.code === 0) { showToast(res.message); setTimeout(function () { location.reload(); }, 600); }
+            else { showToast(res.message, 'err'); }
+        });
+    }
+</script>
+{% include "admin/layout_foot.html" %}

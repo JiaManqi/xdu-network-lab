@@ -1,0 +1,173 @@
+{% include "admin/layout_head.html" %}
+{% if error %}
+<div class="flash err">！ {{ error }}</div>
+{% endif %}
+<form method="post" enctype="multipart/form-data"
+      action="{% if mode == 'new' %}/admin/activities{% else %}/admin/activities/{{ activity.id }}{% endif %}">
+    <div class="card">
+        <div class="card-head">
+            <div>
+                <h2>基本信息</h2>
+                <div class="sub">带 * 的为必填项；保存后活动状态默认为“未发布”，可随时发布</div>
+            </div>
+        </div>
+        <div class="form-grid">
+            <div class="field full">
+                <label>活动名称 <span class="req">*</span></label>
+                <input type="text" name="title" value="{{ v.get('title', '') }}"
+                       placeholder="例如：人工智能前沿讲座：大模型时代的程序员" maxlength="80">
+            </div>
+            <div class="field">
+                <label>活动类型 <span class="req">*</span></label>
+                <select name="type_id">
+                    <option value="">请选择活动类型</option>
+                    {% for item in types %}
+                    <option value="{{ item.id }}" {% if v.get('type_id') == item.id %}selected{% endif %}>{{ item.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="field">
+                <label>活动地点 <span class="req">*</span></label>
+                <input type="text" name="location" value="{{ v.get('location', '') }}"
+                       placeholder="例如：图书馆学术报告厅（三楼）" maxlength="60">
+            </div>
+            <div class="field">
+                <label>活动开始时间 <span class="req">*</span></label>
+                <input type="datetime-local" name="start_time" value="{{ v.get('start_time', '') }}">
+            </div>
+            <div class="field">
+                <label>活动结束时间 <span class="req">*</span></label>
+                <input type="datetime-local" name="end_time" value="{{ v.get('end_time', '') }}">
+            </div>
+            <div class="field">
+                <label>报名截止时间 <span class="req">*</span></label>
+                <input type="datetime-local" name="register_deadline" value="{{ v.get('register_deadline', '') }}">
+                <div class="hint">报名截止时间不得晚于活动开始时间</div>
+            </div>
+            <div class="field">
+                <label>人数上限 <span class="req">*</span></label>
+                <input type="number" name="capacity" value="{{ v.get('capacity', '') }}" min="1" max="5000"
+                       placeholder="例如：120">
+                <div class="hint">人数上限不能小于当前有效报名人数</div>
+            </div>
+            <div class="field full">
+                <label>直播链接（可选）</label>
+                <input type="url" name="live_url" value="{{ v.get('live_url', '') }}"
+                       placeholder="https://live.example.edu.cn/room/xxxx">
+            </div>
+            <div class="field full">
+                <label>活动简介</label>
+                <textarea name="intro" rows="5" maxlength="2000"
+                          placeholder="介绍活动内容、主讲人、参与对象与注意事项，将展示在宣传海报与报名页">{{ v.get('intro', '') }}</textarea>
+            </div>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-head">
+            <div>
+                <h2>签到设置</h2>
+                <div class="sub">三种方式均需参与人现场扫码；定位与动态码用于防止远程代签</div>
+            </div>
+        </div>
+        <div class="radio-row" id="sign-modes">
+            <label class="radio-card {% if v.get('sign_mode', 'basic') == 'basic' %}on{% endif %}">
+                <input type="radio" name="sign_mode" value="basic"
+                       {% if v.get('sign_mode', 'basic') == 'basic' %}checked{% endif %}>
+                <b>基础签到</b>
+                <span>扫描会场二维码并输入报名手机号，适合大多数活动。</span>
+            </label>
+            <label class="radio-card {% if v.get('sign_mode', 'basic') == 'geo' %}on{% endif %}">
+                <input type="radio" name="sign_mode" value="geo"
+                       {% if v.get('sign_mode', 'basic') == 'geo' %}checked{% endif %}>
+                <b>定位签到</b>
+                <span>在基础签到之上校验手机定位，需设置会场坐标与允许半径。</span>
+            </label>
+            <label class="radio-card {% if v.get('sign_mode', 'basic') == 'dynamic' %}on{% endif %}">
+                <input type="radio" name="sign_mode" value="dynamic"
+                       {% if v.get('sign_mode', 'basic') == 'dynamic' %}checked{% endif %}>
+                <b>动态码签到</b>
+                <span>签到大屏二维码每 30 秒刷新，截图转发立即失效，签到最严格。</span>
+            </label>
+        </div>
+
+        <div id="geo-panel" style="margin-top:18px;{% if v.get('sign_mode', 'basic') != 'geo' %}display:none{% endif %}">
+            <div class="form-grid">
+                <div class="field">
+                    <label>会场纬度</label>
+                    <input type="text" name="geo_lat" id="geo_lat" value="{{ v.get('geo_lat', '') }}" placeholder="例如：34.1378">
+                </div>
+                <div class="field">
+                    <label>会场经度</label>
+                    <input type="text" name="geo_lng" id="geo_lng" value="{{ v.get('geo_lng', '') }}" placeholder="例如：108.9163">
+                </div>
+                <div class="field">
+                    <label>允许签到半径（米）</label>
+                    <input type="number" name="geo_radius" value="{{ v.get('geo_radius', 500) }}" min="30" max="5000">
+                </div>
+                <div class="field">
+                    <label>&nbsp;</label>
+                    <button class="btn btn-ghost" type="button" id="btn-locate">使用当前定位</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-head">
+            <div>
+                <h2>活动附件（可选）</h2>
+                <div class="sub">支持 PDF / Word / PPT / Excel / 图片 / 压缩包，单个文件不超过 10 MB</div>
+            </div>
+        </div>
+        <div class="field">
+            <input type="file" name="attachments" multiple>
+        </div>
+        {% if attachments %}
+        <div class="meta-list" style="margin-top:12px">
+            {% for file in attachments %}
+            <div>📎 <a href="/admin/attachments/{{ file.id }}">{{ file.filename }}</a>
+                <span style="color:#8b95a5">（{{ file.size_text }}）</span>
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+    </div>
+
+    <div class="card">
+        <div class="form-actions" style="border:none;padding:0;margin:0">
+            <a class="btn btn-ghost" href="/admin/activities">取消</a>
+            <button class="btn btn-ghost" type="submit" name="action" value="draft">保存草稿</button>
+            <button class="btn btn-primary" type="submit" name="action" value="publish">保存并发布</button>
+        </div>
+    </div>
+</form>
+
+<script src="/static/js/admin.js"></script>
+<script>
+    (function () {
+        var cards = document.querySelectorAll('#sign-modes .radio-card');
+        var panel = document.getElementById('geo-panel');
+        function refresh() {
+            var checked = document.querySelector('#sign-modes input:checked');
+            cards.forEach(function (card) {
+                card.classList.toggle('on', card.querySelector('input').checked);
+            });
+            panel.style.display = (checked && checked.value === 'geo') ? '' : 'none';
+        }
+        cards.forEach(function (card) {
+            card.addEventListener('click', function () {
+                card.querySelector('input').checked = true;
+                refresh();
+            });
+        });
+        document.getElementById('btn-locate').addEventListener('click', function () {
+            if (!navigator.geolocation) { alert('当前浏览器不支持定位'); return; }
+            navigator.geolocation.getCurrentPosition(function (pos) {
+                document.getElementById('geo_lat').value = pos.coords.latitude.toFixed(6);
+                document.getElementById('geo_lng').value = pos.coords.longitude.toFixed(6);
+            }, function () { alert('定位失败，请检查浏览器定位权限'); }, {timeout: 8000});
+        });
+    })();
+</script>
+{% include "admin/layout_foot.html" %}

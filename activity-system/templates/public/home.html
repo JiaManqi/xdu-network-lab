@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{ page_title }} · {{ app_name }}</title>
+    <link rel="stylesheet" href="/static/css/mobile.css">
+</head>
+<body>
+<div class="page">
+    <div class="home-hero">
+        <div class="logo">ACTIVITY CENTER</div>
+        <h1>校园活动<br>报名与签到</h1>
+        <p>讲座、宣讲会、就业指导会，一站式报名与现场签到。<br>无需注册，扫码即用。</p>
+    </div>
+
+    <div class="home-stats">
+        <div class="item"><b>{{ stats.activities }}</b><span>已发布活动</span></div>
+        <div class="item"><b>{{ stats.registrations }}</b><span>累计报名</span></div>
+        <div class="item"><b>{{ stats.checkins }}</b><span>累计签到</span></div>
+    </div>
+
+    <div class="card" style="margin-top:18px">
+        <h2>近期活动</h2>
+        <div class="act-list">
+            {% for item in activities %}
+            <a class="act-item" href="/r/{{ item.code }}">
+                <div class="top">
+                    <span class="tag">{{ item.type_name }}</span>
+                    {% if item.status == 'registering' %}
+                    <span class="state ok">● 报名中</span>
+                    {% elif item.status == 'closed' %}
+                    <span class="state warn">● 报名已截止</span>
+                    {% else %}
+                    <span class="state gray">● 已结束</span>
+                    {% endif %}
+                </div>
+                <h3>{{ item.title }}</h3>
+                <div class="meta"><span>🕘 {{ item.time_text }}</span></div>
+                <div class="meta"><span>📍 {{ item.location }}</span></div>
+                <div class="progress-line {% if item.remaining == 0 %}full{% endif %}">
+                    <i style="width:{{ item.full_percent }}%"></i>
+                </div>
+                <div class="slot-text">
+                    <span>已报名 <b>{{ item.registered_count }}</b> / {{ item.capacity }} 人</span>
+                    <span>{% if item.remaining > 0 %}余 {{ item.remaining }} 个名额{% else %}名额已满{% endif %}</span>
+                </div>
+            </a>
+            {% endfor %}
+        </div>
+        {% if not activities %}
+        <div class="center-tip"><div class="big">📅</div>暂时没有已发布的活动</div>
+        {% endif %}
+    </div>
+
+    <div class="admin-entry">
+        <span>活动管理员入口：管理活动、报名与签到</span>
+        <a href="/admin">进入管理端 →</a>
+    </div>
+    <div class="center-tip" style="padding-top:18px;font-size:12px;color:#9aa6b6">
+        {{ app_name }} · 2026 程序设计综合实训
+    </div>
+</div>
+</body>
+</html>

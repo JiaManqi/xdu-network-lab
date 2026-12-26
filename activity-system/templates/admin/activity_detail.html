@@ -1,0 +1,144 @@
+{% include "admin/layout_head.html" %}
+<div class="card">
+    <div class="card-head">
+        <div>
+            <h2 style="font-size:19px">{{ activity.title }}</h2>
+            <div class="sub" style="margin-top:8px">
+                <span class="badge {{ activity.status_style }}">{{ activity.status_text }}</span>
+                <span style="margin-left:10px">{{ activity.type_name }}</span>
+                <span style="margin-left:10px" class="mono">{{ activity.code }}</span>
+            </div>
+        </div>
+        <div class="actions">
+            <a class="btn btn-ghost btn-sm" href="/admin/activities">← 返回列表</a>
+            <a class="btn btn-ghost btn-sm" href="/admin/activities/{{ activity.id }}/edit">编辑活动</a>
+            {% if activity.publish_status == 'draft' %}
+            <form method="post" action="/admin/activities/{{ activity.id }}/publish" style="margin:0">
+                <button class="btn btn-primary btn-sm" type="submit">发布活动</button>
+            </form>
+            {% else %}
+            <a class="btn btn-primary btn-sm" href="/admin/activities/{{ activity.id }}/poster">宣传页管理</a>
+            {% endif %}
+            <a class="btn btn-ghost btn-sm" href="/admin/activities/{{ activity.id }}/signboard" target="_blank">签到大屏</a>
+        </div>
+    </div>
+    <div class="form-grid">
+        <dl class="kv">
+            <dt>活动时间</dt><dd>{{ activity.time_text }}</dd>
+            <dt>活动地点</dt><dd>{{ activity.location }}</dd>
+            <dt>报名截止</dt><dd>{{ activity.register_deadline }}</dd>
+            <dt>人数上限</dt><dd>{{ activity.capacity }} 人</dd>
+        </dl>
+        <dl class="kv">
+            <dt>签到方式</dt><dd>{{ activity.sign_mode_text }}</dd>
+            <dt>签到时段</dt><dd>{{ activity.sign_window_text }}</dd>
+            <dt>直播链接</dt><dd>{% if activity.live_url %}<a href="{{ activity.live_url }}" target="_blank">{{ activity.live_url }}</a>{% else %}—{% endif %}</dd>
+            <dt>发布时间</dt><dd>{{ activity.published_at or '尚未发布' }}</dd>
+        </dl>
+    </div>
+    <div class="meta-list" style="margin-top:18px;padding-top:16px;border-top:1px solid var(--line)">
+        <b>活动简介</b>
+        <div class="intro-text" style="margin-top:8px;color:#4d5b70">{{ activity.intro }}</div>
+    </div>
+</div>
+
+<div class="stat-grid">
+    <div class="stat">
+        <div class="label">有效报名 / 上限</div>
+        <div class="value">{{ activity.registered_count }}<small>/ {{ activity.capacity }}</small></div>
+        <div class="bar"><i style="width:{{ activity.full_percent }}%"></i></div>
+    </div>
+    <div class="stat alt">
+        <div class="label">已签到</div>
+        <div class="value">{{ activity.checked_count }}<small>人</small></div>
+        <div class="foot">签到率 {{ activity.checkin_percent }}%</div>
+        <div class="bar"><i style="width:{{ activity.checkin_percent }}%"></i></div>
+    </div>
+    <div class="stat">
+        <div class="label">剩余名额</div>
+        <div class="value">{{ activity.remaining }}<small>人</small></div>
+        <div class="foot">{% if activity.remaining > 0 %}仍可继续报名{% else %}名额已满，可调整上限{% endif %}</div>
+    </div>
+    <div class="stat alt">
+        <div class="label">宣传页版本</div>
+        <div class="value">v{{ activity.poster_version }}<small></small></div>
+        <div class="foot">最近生成：{{ activity.poster_updated_at or '—' }}</div>
+    </div>
+</div>
+
+<div class="grid-2">
+    <div class="card">
+        <div class="card-head">
+            <div>
+                <h2>报名入口</h2>
+                <div class="sub">参与人扫码或打开链接即可免注册报名</div>
+            </div>
+            <button class="btn btn-ghost btn-sm" type="button"
+                    onclick="copyText('{{ register_url }}')">复制链接</button>
+        </div>
+        <div class="share-box">
+            <div class="qr-card">{{ qr_svg|safe }}</div>
+            <div style="flex:1">
+                <div class="meta-list">
+                    <div><b>报名链接</b></div>
+                    <div class="link-box" style="margin:8px 0 12px">{{ register_url }}</div>
+                    <div><b>签到链接</b></div>
+                    <div class="link-box" style="margin-top:8px">{{ sign_url }}</div>
+                </div>
+                <div class="actions" style="margin-top:14px">
+                    <a class="btn btn-ghost btn-sm" href="/r/{{ activity.code }}" target="_blank">打开报名页</a>
+                    <a class="btn btn-ghost btn-sm" href="/admin/activities/{{ activity.id }}/qr.png?size=10" target="_blank">下载二维码</a>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="card">
+        <div class="card-head">
+            <div>
+                <h2>最近报名</h2>
+                <div class="sub">最新 6 条报名记录</div>
+            </div>
+            <a class="btn btn-ghost btn-sm" href="/admin/registrations?activity_id={{ activity.id }}">全部名单 →</a>
+        </div>
+        <div class="table-wrap">
+            <table class="data">
+                <thead>
+                <tr><th>姓名</th><th>学院</th><th>报名时间</th><th>签到</th></tr>
+                </thead>
+                <tbody>
+                {% for item in registrations %}
+                <tr>
+                    <td><b>{{ item.name }}</b><div class="mono">{{ item.masked_phone }}</div></td>
+                    <td>{{ item.college_name }}</td>
+                    <td class="mono">{{ item.created_text }}</td>
+                    <td>{% if item.checked %}<span class="badge green">已签到</span>{% else %}<span class="badge gray">未签到</span>{% endif %}</td>
+                </tr>
+                {% endfor %}
+                {% if not registrations %}
+                <tr><td colspan="4"><div class="empty" style="padding:26px 0">暂无报名记录</div></td></tr>
+                {% endif %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+{% if attachments %}
+<div class="card">
+    <div class="card-head">
+        <div><h2>活动附件</h2><div class="sub">点击可下载</div></div>
+    </div>
+    <div class="meta-list">
+        {% for file in attachments %}
+        <div>📎 <a href="/admin/attachments/{{ file.id }}">{{ file.filename }}</a>
+            <span style="color:#8b95a5">（{{ file.size_text }}，{{ file.uploaded_at }}）</span>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endif %}
+
+<script>
+    document.querySelectorAll('a[href^="/admin/activities/{{ activity.id }}/edit"]').forEach(function () {});
+</script>
+{% include "admin/layout_foot.html" %}

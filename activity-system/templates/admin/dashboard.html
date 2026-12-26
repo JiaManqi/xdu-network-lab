@@ -1,0 +1,176 @@
+﻿{% include "admin/layout_head.html" %}
+<div class="stat-grid">
+    <div class="stat">
+        <div class="label">活动总数</div>
+        <div class="value">{{ counts.total }}<small>场</small></div>
+        <div class="foot">报名中 {{ counts.registering }} 场 · 未发布 {{ counts.draft }} 场</div>
+        <div class="bar"><i style="width:{% if counts.total %}100{% else %}0{% endif %}%"></i></div>
+    </div>
+    <div class="stat alt">
+        <div class="label">有效报名人次</div>
+        <div class="value">{{ total_registrations }}<small>人</small></div>
+        <div class="foot">今日新增 {{ today_registrations }} 人</div>
+        <div class="bar"><i style="width:100%"></i></div>
+    </div>
+    <div class="stat">
+        <div class="label">已签到人次</div>
+        <div class="value">{{ total_checkins }}<small>人</small></div>
+        <div class="foot">整体签到率 {{ checkin_rate }}%</div>
+        <div class="bar"><i style="width:{{ checkin_rate }}%"></i></div>
+    </div>
+    <div class="stat alt">
+        <div class="label">已结束活动</div>
+        <div class="value">{{ counts.finished }}<small>场</small></div>
+        <div class="foot">已截止 {{ counts.closed }} 场 · 可报名 {{ counts.registering }} 场</div>
+        <div class="bar"><i style="width:{% if counts.total %}{{ counts.finished * 100 // counts.total }}{% else %}0{% endif %}%"></i></div>
+    </div>
+</div>
+
+<div class="grid-2">
+    <div class="card">
+        <div class="card-head">
+            <div>
+                <h2>近 7 天报名趋势</h2>
+                <div class="sub">统计口径：有效报名记录（不含已取消）</div>
+            </div>
+            <a class="btn btn-ghost btn-sm" href="/admin/registrations">查看名单</a>
+        </div>
+        <div class="chart">
+            {% for point in trend %}
+            <div class="col">
+                <b>{{ point.count }}</b>
+                <i style="height:{{ point.height }}%"></i>
+                <span>{{ point.label }}</span>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    <div class="card">
+        <div class="card-head">
+            <div>
+                <h2>活动状态分布</h2>
+                <div class="sub">状态由时间与发布标志自动计算</div>
+            </div>
+        </div>
+        <div class="college-bars">
+            <div class="row">
+                <span>报名中</span>
+                <span class="track"><i style="width:{% if counts.total %}{{ counts.registering * 100 // counts.total }}{% else %}0{% endif %}%"></i></span>
+                <span class="num">{{ counts.registering }}</span>
+            </div>
+            <div class="row">
+                <span>已截止</span>
+                <span class="track"><i style="width:{% if counts.total %}{{ counts.closed * 100 // counts.total }}{% else %}0{% endif %}%"></i></span>
+                <span class="num">{{ counts.closed }}</span>
+            </div>
+            <div class="row">
+                <span>已结束</span>
+                <span class="track"><i style="width:{% if counts.total %}{{ counts.finished * 100 // counts.total }}{% else %}0{% endif %}%"></i></span>
+                <span class="num">{{ counts.finished }}</span>
+            </div>
+            <div class="row">
+                <span>未发布</span>
+                <span class="track"><i style="width:{% if counts.total %}{{ counts.draft * 100 // counts.total }}{% else %}0{% endif %}%"></i></span>
+                <span class="num">{{ counts.draft }}</span>
+            </div>
+        </div>
+        <div class="card-head" style="margin-top:22px">
+            <div>
+                <h2>快捷操作</h2>
+                <div class="sub">常用的管理入口</div>
+            </div>
+        </div>
+        <div class="actions">
+            <a class="btn btn-primary btn-sm" href="/admin/activities/new">＋ 新建活动</a>
+            <a class="btn btn-ghost btn-sm" href="/admin/activities?status=registering">报名中的活动</a>
+            <a class="btn btn-ghost btn-sm" href="/admin/logs">操作日志</a>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-head">
+        <div>
+            <h2>最近活动</h2>
+            <div class="sub">按创建时间倒序，点击可进入活动详情</div>
+        </div>
+        <a class="btn btn-ghost btn-sm" href="/admin/activities">全部活动 →</a>
+    </div>
+    <div class="table-wrap">
+        <table class="data">
+            <thead>
+            <tr>
+                <th style="width:38%">活动</th>
+                <th>时间</th>
+                <th>状态</th>
+                <th style="width:170px">报名进度</th>
+                <th style="width:150px">操作</th>
+            </tr>
+            </thead>
+            <tbody>
+            {% for item in activities %}
+            <tr>
+                <td class="title">
+                    <b><a href="/admin/activities/{{ item.id }}">{{ item.title }}</a></b>
+                    <span>{{ item.type_name }} · {{ item.location }}</span>
+                </td>
+                <td class="mono">{{ item.time_text }}</td>
+                <td><span class="badge {{ item.status_style }}">{{ item.status_text }}</span></td>
+                <td>
+                    <div class="progress {% if item.remaining == 0 %}full{% endif %}"><i style="width:{{ item.full_percent }}%"></i></div>
+                    <div class="progress-text">{{ item.registered_count }} / {{ item.capacity }} 人</div>
+                </td>
+                <td>
+                    <div class="actions">
+                        <a class="btn-link" href="/admin/activities/{{ item.id }}">详情</a>
+                        <a class="btn-link" href="/admin/registrations?activity_id={{ item.id }}">名单</a>
+                    </div>
+                </td>
+            </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-head">
+        <div>
+            <h2>最新报名</h2>
+            <div class="sub">参与人免注册报名，按报名时间倒序</div>
+        </div>
+    </div>
+    <div class="table-wrap">
+        <table class="data">
+            <thead>
+            <tr>
+                <th>姓名</th>
+                <th>手机号</th>
+                <th>学院</th>
+                <th>活动</th>
+                <th>报名时间</th>
+                <th>签到状态</th>
+            </tr>
+            </thead>
+            <tbody>
+            {% for item in recent_registrations %}
+            <tr>
+                <td><b>{{ item.name }}</b></td>
+                <td class="mono">{{ item.masked_phone }}</td>
+                <td>{{ item.college_name }}</td>
+                <td>{{ item.activity_title }}</td>
+                <td class="mono">{{ item.created_text }}</td>
+                <td>
+                    {% if item.checked %}
+                    <span class="badge green">已签到 {{ item.checkin_text }}</span>
+                    {% else %}
+                    <span class="badge gray">未签到</span>
+                    {% endif %}
+                </td>
+            </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% include "admin/layout_foot.html" %}

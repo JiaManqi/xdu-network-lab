@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{ page_title }} · {{ app_name }}</title>
+    <link rel="stylesheet" href="/static/css/admin.css">
+</head>
+<body>
+<div class="layout">
+    <aside class="sidebar">
+        <div class="brand">
+            <span class="logo">活</span>
+            <div>
+                <b>活动全流程管理</b>
+                <small>ACTIVITY SYSTEM</small>
+            </div>
+        </div>
+        <nav class="nav">
+            <div class="group">活动运营</div>
+            <a href="/admin" class="{% if active == 'dashboard' %}active{% endif %}"><span class="ico">览</span>数据看板</a>
+            <a href="/admin/activities" class="{% if active == 'activities' %}active{% endif %}"><span class="ico">活</span>活动管理</a>
+            <a href="/admin/registrations" class="{% if active == 'registrations' %}active{% endif %}"><span class="ico">名</span>报名与签到</a>
+            <div class="group">系统</div>
+            <a href="/admin/logs" class="{% if active == 'logs' %}active{% endif %}"><span class="ico">志</span>操作日志</a>
+            <a href="/" target="_blank"><span class="ico">台</span>参与端首页</a>
+        </nav>
+        <div class="sidebar-foot">
+            高校学生活动全流程管理系统<br>
+            2026 · 程序设计综合实训
+        </div>
+    </aside>
+    <div class="main">
+        <header class="topbar">
+            <div class="crumb">
+                <b>{{ page_title }}</b>{% if crumb %}<span>{{ crumb }}</span>{% endif %}
+            </div>
+            <div class="user">
+                <span class="avatar">{{ admin.real_name[0] }}</span>
+                <span>{{ admin.real_name }} · {% if admin.role == 'super' %}超级管理员{% else %}活动管理员{% endif %}</span>
+                <form method="post" action="/admin/logout" style="margin:0">
+                    <button class="btn btn-ghost btn-sm" type="submit">退出</button>
+                </form>
+            </div>
+        </header>
+        <section class="content">
+            {% if msg %}<div class="flash ok">✓ {{ msg }}</div>{% endif %}
+            {% if err %}<div class="flash err">！ {{ err }}</div>{% endif %}

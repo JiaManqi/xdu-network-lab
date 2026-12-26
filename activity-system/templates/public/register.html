@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{ page_title }}</title>
+    <link rel="stylesheet" href="/static/css/mobile.css">
+</head>
+<body>
+<div class="page">
+    <div class="hero">
+        <div class="type">{{ activity.type_name }}</div>
+        <span class="status-pill">{{ activity.status_text }}</span>
+        <h1>{{ activity.title }}</h1>
+        <div class="org">{{ activity.location }}</div>
+    </div>
+
+    <div class="card">
+        <h2>活动信息</h2>
+        <div class="info-list">
+            <div class="row"><span class="k">活动时间</span><span class="v">{{ activity.time_text }}</span></div>
+            <div class="row"><span class="k">活动地点</span><span class="v">{{ activity.location }}</span></div>
+            <div class="row"><span class="k">报名截止</span><span class="v">{{ activity.register_deadline }}（{{ left_text }}）</span></div>
+            <div class="row"><span class="k">报名情况</span>
+                <span class="v"><b>{{ activity.registered_count }}</b> / {{ activity.capacity }} 人
+                    {% if activity.remaining > 0 %}· 剩余 {{ activity.remaining }} 个名额{% else %}· 名额已满{% endif %}
+                </span>
+            </div>
+        </div>
+        <div class="progress-line {% if activity.remaining == 0 %}full{% endif %}">
+            <i style="width:{{ activity.full_percent }}%"></i>
+        </div>
+        <div class="slot-text"><span>报名进度</span><span>{{ activity.full_percent }}%</span></div>
+    </div>
+
+    <div class="card">
+        <h2>活动简介</h2>
+        <div class="intro-text">{{ activity.intro }}</div>
+        {% if activity.live_url %}
+        <div style="margin-top:12px;font-size:13px">直播链接：<a href="{{ activity.live_url }}">{{ activity.live_url }}</a></div>
+        {% endif %}
+    </div>
+
+    {% if can_register %}
+    <div class="notice info">
+        <span>ℹ</span>
+        <span>参与人无需注册账号，填写姓名、手机号与学院即可报名；同一手机号在同一活动中只能报名一次。</span>
+    </div>
+    <div class="card" id="form-card">
+        <h2>填写报名信息</h2>
+        <form id="reg-form" novalidate>
+            <div class="field">
+                <label>姓名 <span class="req">*</span></label>
+                <input type="text" name="name" id="name" placeholder="请输入真实姓名，用于现场核对" maxlength="20">
+                <div class="error-text"></div>
+            </div>
+            <div class="field">
+                <label>手机号 <span class="req">*</span></label>
+                <input type="tel" name="phone" id="phone" placeholder="11 位手机号，签到时需要输入" maxlength="11">
+                <div class="error-text"></div>
+            </div>
+            <div class="field">
+                <label>所在学院 <span class="req">*</span></label>
+                <select name="college_id" id="college_id">
+                    <option value="">请选择所在学院</option>
+                    {% for item in colleges %}
+                    <option value="{{ item.id }}">{{ item.name }}</option>
+                    {% endfor %}
+                </select>
+                <div class="error-text"></div>
+            </div>
+            <button class="btn" type="submit" id="submit-btn">提交报名</button>
+        </form>
+    </div>
+    {% else %}
+    <div class="notice warn">
+        <span>⚠</span>
+        <span>该活动{{ hint }}，暂不能报名。{% if activity.status == 'registering' %}如需参加请联系活动负责人。{% endif %}</span>
+    </div>
+    {% endif %}
+</div>
+
+<div class="card" id="result-card" style="display:none"></div>
+
+<script src="/static/js/app.js"></script>
+<script>
+    window.ACTIVITY = {code: '{{ activity.code }}'};
+</script>
+<script>
+    (function () {
+        var form = document.getElementById('reg-form');
+        if (!form) { return; }
+
+        function showResult(html) {
+            var card = document.getElementById('result-card');
+            card.innerHTML = html;
+            card.style.display = '';
+            window.scrollTo({top: 0, behavior: 'smooth'});
+            document.getElementById('form-card').style.display = 'none';
+        }
+
+        form.addEventListener('submit', function (event) {
+            event.preventDefault();
+            var nameInput = document.getElementById('name');
+            var phoneInput = document.getElementById('phone');
+            var collegeInput = document.getElementById('college_id');
+            var ok = true;
+
+            setFieldError(nameInput, '');
+            setFieldError(phoneInput, '');
+            setFieldError(collegeInput, '');
+
+            if (!validName(nameInput.value)) {
+                setFieldError(nameInput, '请输入 2~20 个字符的姓名');
+                ok = false;
+            }
+            if (!validPhone(phoneInput.value)) {
+                setFieldError(phoneInput, '请输入以 1 开头的 11 位手机号');
+                ok = false;
+            }
+            if (!collegeInput.value) {
+                setFieldError(collegeInput, '请选择所在学院');
+                ok = false;
+            }
+            if (!ok) { return; }
+
+            var button = document.getElementById('submit-btn');
+            button.disabled = true;
+            button.innerHTML = '<span class="spin"></span>提交中…';
+
+            postJSON('/api/register', {
+                code: window.ACTIVITY.code,
+                name: nameInput.value.trim(),
+                phone: phoneInput.value.trim(),
+                college_id: collegeInput.value
+            }).then(function (res) {
+                button.disabled = false;
+                button.textContent = '提交报名';
+                if (res.code === 0) {
+                    var data = res.data;
+                    history.replaceState(null, '', '/r/' + window.ACTIVITY.code + '/ok?no=' +
+                        encodeURIComponent(data.reg_no) + '&phone=' + encodeURIComponent(phoneInput.value.trim()));
+                    showResult(
+                        '<div class="result">' +
+                        '<div class="icon ok">✓</div>' +
+                        '<h2>报名成功</h2>' +
+                        '<p>请记住报名手机号，活动现场用它签到</p>' +
+                        '<div class="result-detail">' +
+                        '<div>报名编号：<b>' + escapeHtml(data.reg_no) + '</b></div>' +
+                        '<div>活动名称：' + escapeHtml(data.title) + '</div>' +
+                        '<div>活动时间：' + escapeHtml(data.time_text) + '</div>' +
+                        '<div>活动地点：' + escapeHtml(data.location) + '</div>' +
+                        '<div>报名手机号：' + escapeHtml(data.phone_hint) + '</div>' +
+                        '<div>签到方式：' + escapeHtml(data.sign_mode_text) + '（' + escapeHtml(data.sign_window_text) + '）</div>' +
+                        '<div>当前报名：<b>' + data.registered + '</b> / ' + data.capacity + ' 人</div>' +
+                        '</div>' +
+                        '<p style="margin-top:16px;font-size:12.5px;color:#8b95a5">凭报名编号或手机号可在签到大屏旁核对信息</p>' +
+                        '</div>');
+                } else {
+                    showResult(
+                        '<div class="result">' +
+                        '<div class="icon bad">!</div>' +
+                        '<h2>报名失败</h2>' +
+                        '<p>' + escapeHtml(res.message) + '</p>' +
+                        '<div class="result-detail" style="text-align:center">' +
+                        '<button class="btn btn-sm ghost" style="margin:0 auto" onclick="location.reload()">返回重新填写</button>' +
+                        '</div></div>');
+                }
+            });
+        });
+    })();
+</script>
+</body>
+</html>

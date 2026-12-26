@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{ page_title }}</title>
+    <link rel="stylesheet" href="/static/css/mobile.css">
+</head>
+<body>
+<div class="page">
+    <div class="hero">
+        <div class="type">{{ activity.sign_mode_text }}</div>
+        <span class="status-pill">{{ activity.status_text }}</span>
+        <h1>{{ activity.title }}</h1>
+        <div class="org">{{ activity.location }} · 签到时段 {{ activity.sign_window_text }}</div>
+    </div>
+
+    {% if sign_state == 'waiting' %}
+    <div class="notice warn"><span>⏳</span><span>签到通道尚未开启，将于活动开始前 30 分钟开启。</span></div>
+    {% elif sign_state == 'closed' %}
+    <div class="notice err"><span>⏰</span><span>本次签到已结束，如有疑问请联系活动负责人。</span></div>
+    {% elif activity.sign_mode == 'dynamic' and not token %}
+    <div class="notice warn"><span>⚠</span><span>请扫描签到大屏上显示的二维码进入本页，直接打开链接无法完成签到。</span></div>
+    {% else %}
+    <div class="notice info"><span>ℹ</span><span>请输入报名时填写的手机号完成签到，签到成功后可作为到场凭证。</span></div>
+    {% endif %}
+
+    <div class="card" id="form-card">
+        <h2>签到确认</h2>
+        <form id="sign-form" novalidate>
+            <div class="field">
+                <label>报名手机号 <span class="req">*</span></label>
+                <input type="tel" id="phone" placeholder="请输入报名时使用的 11 位手机号" maxlength="11">
+                <div class="error-text"></div>
+            </div>
+            {% if activity.sign_mode == 'geo' %}
+            <div class="notice info" style="margin:0 0 14px">
+                <span>📍</span>
+                <span>本次活动采用定位签到，提交时将获取您的当前位置并与会场（{{ activity.geo_radius }} 米范围）比对。<span id="geo-state">正在获取定位…</span></span>
+            </div>
+            {% endif %}
+            {% if activity.sign_mode == 'dynamic' %}
+            <div class="notice info" style="margin:0 0 14px">
+                <span>♻</span><span>动态二维码每 30 秒刷新一次，若提示过期请重新扫描大屏上的最新二维码。</span>
+            </div>
+            {% endif %}
+            <button class="btn" type="submit" id="submit-btn">确认签到</button>
+        </form>
+    </div>
+</div>
+
+<div class="card" id="result-card" style="display:none"></div>
+
+<script src="/static/js/app.js"></script>
+<script>
+    window.SIGN = {
+        code: '{{ activity.code }}',
+        token: '{{ token }}',
+        mode: '{{ activity.sign_mode }}'
+    };
+</script>
+<script>
+    (function () {
+        var position = null;
+        var geoState = document.getElementById('geo-state');
+
+        function locate() {
+            if (window.SIGN.mode !== 'geo') { return; }
+            if (!navigator.geolocation) {
+                if (geoState) { geoState.textContent = '当前浏览器不支持定位，无法完成签到。'; }
+                return;
+            }
+            navigator.geolocation.getCurrentPosition(function (pos) {
+                position = pos.coords;
+                if (geoState) {
+                    geoState.textContent = '已获取定位（' + pos.coords.latitude.toFixed(5) + ', ' +
+                        pos.coords.longitude.toFixed(5) + '）';
+                }
+            }, function () {
+                if (geoState) { geoState.textContent = '定位失败，请允许浏览器获取位置后刷新页面。'; }
+            }, {enableHighAccuracy: true, timeout: 10000});
+        }
+        locate();
+
+        function showResult(html) {
+            var card = document.getElementById('result-card');
+            card.innerHTML = html;
+            card.style.display = '';
+            document.getElementById('form-card').style.display = 'none';
+            window.scrollTo({top: 0, behavior: 'smooth'});
+        }
+
+        document.getElementById('sign-form').addEventListener('submit', function (event) {
+            event.preventDefault();
+            var phoneInput = document.getElementById('phone');
+            setFieldError(phoneInput, '');
+            if (!validPhone(phoneInput.value)) {
+                setFieldError(phoneInput, '请输入报名时使用的 11 位手机号');
+                return;
+            }
+            var button = document.getElementById('submit-btn');
+            button.disabled = true;
+            button.innerHTML = '<span class="spin"></span>签到中…';
+
+            var payload = {
+                code: window.SIGN.code,
+                phone: phoneInput.value.trim(),
+                token: window.SIGN.token
+            };
+            if (position) {
+                payload.lat = position.latitude;
+                payload.lng = position.longitude;
+            }
+            postJSON('/api/checkin', payload).then(function (res) {
+                button.disabled = false;
+                button.textContent = '确认签到';
+                if (res.code === 0) {
+                    var data = res.data;
+                    history.replaceState(null, '', '/s/' + window.SIGN.code + '/ok?no=' +
+                        encodeURIComponent(data.reg_no) + '&phone=' + encodeURIComponent(phoneInput.value.trim()));
+                    showResult(
+                        '<div class="result">' +
+                        '<div class="icon ok">✓</div>' +
+                        '<h2>签到成功</h2>' +
+                        '<p>欢迎参加本次活动</p>' +
+                        '<div class="result-detail">' +
+                        '<div>签到人：<b>' + escapeHtml(data.name) + '</b>（' + escapeHtml(data.masked_phone) + '）</div>' +
+                        '<div>报名编号：' + escapeHtml(data.reg_no) + '</div>' +
+                        '<div>签到时间：<b>' + escapeHtml(data.checkin_time) + '</b></div>' +
+                        '<div>签到方式：' + escapeHtml(data.method_text) +
+                        (data.distance ? '（距会场 ' + data.distance + ' 米）' : '') + '</div>' +
+                        '<div>活动名称：' + escapeHtml(data.activity_title) + '</div>' +
+                        '</div>' +
+                        '<p style="margin-top:14px;font-size:12.5px;color:#8b95a5">以上信息可作为到场凭证，请勿重复签到</p>' +
+                        '</div>');
+                } else {
+                    showResult(
+                        '<div class="result">' +
+                        '<div class="icon bad">!</div>' +
+                        '<h2>签到失败</h2>' +
+                        '<p>' + escapeHtml(res.message) + '</p>' +
+                        '<div class="result-detail" style="text-align:center">' +
+                        '<button class="btn btn-sm ghost" style="margin:0 auto" onclick="location.reload()">重新签到</button>' +
+                        '</div></div>');
+                }
+            });
+        });
+    })();
+</script>
+</body>
+</html>

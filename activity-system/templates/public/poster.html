@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{ activity.title }} · 活动宣传页</title>
+    <link rel="stylesheet" href="/static/css/mobile.css">
+</head>
+<body>
+<div class="poster">
+    <div class="head">
+        <div class="brandline">ACTIVITY · 校园活动</div>
+        <div class="type-tag">{{ activity.type_name }}</div>
+        <h1>{{ activity.title }}</h1>
+        <div class="slogan">扫码报名 · 现场签到 · 名额有限</div>
+    </div>
+    <div class="body">
+        <div class="fact">
+            <span class="k">时间</span>
+            <span class="v">{{ activity.time_text }}<small>{{ activity.start_time[0:11] }} 开始，请提前 15 分钟入场</small></span>
+        </div>
+        <div class="fact">
+            <span class="k">地点</span>
+            <span class="v">{{ activity.location }}</span>
+        </div>
+        <div class="fact">
+            <span class="k">名额</span>
+            <span class="v">{{ activity.capacity }} 人（已报名 {{ activity.registered_count }} 人，剩余 {{ activity.remaining }} 人）</span>
+        </div>
+        <div class="fact">
+            <span class="k">截止</span>
+            <span class="v">{{ activity.register_deadline }} 截止报名</span>
+        </div>
+        <div class="fact">
+            <span class="k">签到</span>
+            <span class="v">{{ activity.sign_mode_text }}<small>签到时段 {{ activity.sign_window_text }}</small></span>
+        </div>
+        <p class="desc">{{ activity.intro_short }}</p>
+        {% if activity.live_url %}
+        <p class="desc">直播链接：<a href="{{ activity.live_url }}">{{ activity.live_url[:46] }}</a></p>
+        {% endif %}
+    </div>
+    <div class="qr-area">
+        <div class="code">{{ qr_svg|safe }}</div>
+        <div class="txt">
+            <b>扫码立即报名</b>
+            <span>微信或手机相机扫码<br>填写姓名、手机号、学院即可<br>报名成功后请记住手机号，用于现场签到</span>
+        </div>
+    </div>
+    <div class="foot">
+        {{ app_name }}<br>
+        报名链接：{{ register_url }}
+    </div>
+</div>
+</body>
+</html>

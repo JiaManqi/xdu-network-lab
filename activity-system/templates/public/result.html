@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{ page_title }}</title>
+    <link rel="stylesheet" href="/static/css/mobile.css">
+</head>
+<body>
+<div class="page">
+    <div class="hero" style="padding-bottom:34px">
+        <div class="type">{% if kind == 'register' %}报名凭证{% else %}签到凭证{% endif %}</div>
+        <h1>{{ activity.title }}</h1>
+        <div class="org">{{ activity.location }} · {{ activity.time_text }}</div>
+    </div>
+
+    <div class="result" style="padding-top:22px">
+        <div class="icon ok">✓</div>
+        {% if kind == 'register' %}
+        <h2>报名成功</h2>
+        <p>请记住报名手机号，活动现场用它签到</p>
+        {% else %}
+        <h2>签到成功</h2>
+        <p>欢迎参加本次活动，以下信息可作为到场凭证</p>
+        {% endif %}
+    </div>
+
+    <div class="card">
+        <h2>{% if kind == 'register' %}报名信息{% else %}签到信息{% endif %}</h2>
+        <div class="info-list">
+            {% if kind == 'register' %}
+            <div class="row"><span class="k">报名编号</span><span class="v"><b>{{ registration.reg_no }}</b></span></div>
+            <div class="row"><span class="k">报名人</span><span class="v">{{ registration.name }}</span></div>
+            <div class="row"><span class="k">手机号</span><span class="v">{{ registration.phone[0:3] }}****{{ registration.phone[7:] }}</span></div>
+            <div class="row"><span class="k">学院</span><span class="v">{{ registration.college_name }}</span></div>
+            <div class="row"><span class="k">报名时间</span><span class="v">{{ registration.created_at }}</span></div>
+            <div class="row"><span class="k">报名情况</span><span class="v"><b>{{ activity.registered_count }}</b> / {{ activity.capacity }} 人</span></div>
+            {% else %}
+            <div class="row"><span class="k">报名编号</span><span class="v"><b>{{ record.reg_no }}</b></span></div>
+            <div class="row"><span class="k">签到人</span><span class="v">{{ record.name }}（{{ record.phone[0:3] }}****{{ record.phone[7:] }}）</span></div>
+            <div class="row"><span class="k">签到时间</span><span class="v"><b>{{ record.checkin_time }}</b></span></div>
+            <div class="row"><span class="k">签到方式</span><span class="v">{{ activity.sign_mode_text }}{% if record.distance %}（距会场 {{ record.distance }} 米）{% endif %}</span></div>
+            {% endif %}
+            <div class="row"><span class="k">活动地点</span><span class="v">{{ activity.location }}</span></div>
+            <div class="row"><span class="k">签到时段</span><span class="v">{{ activity.sign_window_text }}</span></div>
+        </div>
+    </div>
+
+    <div class="notice info" style="margin-top:14px">
+        <span>ℹ</span>
+        <span>{% if kind == 'register' %}本页面可截图保存，也可通过“报名编号 + 手机号”重新打开。{% else %}签到成功后无需重复扫码；如信息有误请联系活动负责人。{% endif %}</span>
+    </div>
+
+    <div style="margin:16px 14px 0">
+        <a class="btn ghost" href="/p/{{ activity.code }}">查看活动宣传页</a>
+    </div>
+    <div class="center-tip" style="padding-top:16px;font-size:12px;color:#9aa6b6">
+        {{ app_name }}
+    </div>
+</div>
+</body>
+</html>

@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>签到大屏 · {{ activity.title }}</title>
+    <link rel="stylesheet" href="/static/css/admin.css">
+</head>
+<body class="board">
+<div class="board-head">
+    <div>
+        <h1>{{ activity.title }}</h1>
+        <div class="sub">签到时段 {{ sign_window_text }} · {{ activity.location }} · 预计 {{ activity.capacity }} 人</div>
+    </div>
+    <div class="mode">{{ activity.sign_mode_text }}{% if activity.sign_mode == 'dynamic' %} · 每 30 秒自动刷新{% endif %}</div>
+</div>
+
+<div class="board-main">
+    <div class="qr-panel">
+        <div id="qr">{{ qr_svg|safe }}</div>
+        <div class="tip">请使用微信 / 手机相机扫描上方二维码签到</div>
+        <div class="countdown" id="countdown">
+            {% if activity.sign_mode == 'dynamic' %}二维码有效期 <b id="left">{{ expires_in }}</b> 秒后刷新{% else %}二维码长期有效，可直接打印张贴{% endif %}
+        </div>
+    </div>
+    <div>
+        <div class="board-stats">
+            <div class="board-stat">
+                <div class="label">已报名</div>
+                <div class="value" id="stat-registered">{{ stats.registered }}<small>人</small></div>
+            </div>
+            <div class="board-stat">
+                <div class="label">已签到</div>
+                <div class="value" id="stat-checked">{{ stats.checked }}<small>人</small></div>
+            </div>
+            <div class="board-stat">
+                <div class="label">签到率</div>
+                <div class="value" id="stat-rate">{{ stats.rate }}<small>%</small></div>
+            </div>
+        </div>
+        <div class="recent-list">
+            <h3>最近签到</h3>
+            <div id="recent">
+                {% for item in stats.recent %}
+                <div class="recent-item">
+                    <span class="name">{{ item.masked }} {% if item.distance %}· 距会场 {{ item.distance }} 米{% endif %}</span>
+                    <span class="time">{{ item.time }}</span>
+                </div>
+                {% endfor %}
+                {% if not stats.recent %}
+                <div class="recent-item"><span class="name" style="color:#8fabcb">等待第一位同学签到…</span></div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    window.BOARD = {
+        activityId: {{ activity.id }},
+        dynamic: {% if activity.sign_mode == 'dynamic' %}true{% else %}false{% endif %},
+        ttl: {{ expires_in }}
+    };
+</script>
+<script src="/static/js/sign.js"></script>
+</body>
+</html>
